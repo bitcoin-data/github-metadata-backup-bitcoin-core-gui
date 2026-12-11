@@ -41,9 +41,18 @@
       "patch_url": null
     },
     "body": "**The problem and how to reproduce it:**\n\nIn the GUI console, I attempted to import a private key with:\n`importdescriptors '[{\"desc\": \"combo(<key>)#<checksum>\", \"timestamp\": 0, \"label\": \"imported\"}]'`\n\nThe command was fine, but I had _[default wallet]_ selected in the wallet dropdown at the top of the console, and the command failed with:\n`Multiple wallets are loaded. Please select which wallet to use by requesting the RPC through the /wallet/<walletname> URI path. (code -19)`\n\nMany wallet RPC commands (n=52 out of 59)  have the same problem, as long as more than one wallet is loaded and the default wallet is the one selected because they follow the same call structure (`GetWalletForJSONRPCRequest`).\n\n**The backstory:**\n\nThe console carried the selected wallet's name as a `QString` and only added the `/wallet/<name>` URI when that string was non-empty. The default wallet's name is the empty string, so the code could not tell \"no wallet selected\" (null) apart from \"the default wallet is selected\" (\"\") because both cause `wallet_name.isEmpty()` to be true. In both cases it sent the command with no wallet URI at all.\n\nWith a single wallet loaded this wasn't a problem, because the behavior is to use the single loaded wallet when a request names none. With several wallets loaded the node has no way to choose and returns error -19.\n\nThis was introduced in 002b792b9a (gui: decouple WalletModel from RPCExecutor, gui#841). Before that commit the URI was built whenever a wallet was selected.\n\n**How this PR fixes it:**\n\nThe selection is now carried as `std::optional<QString>`. No selection is an empty optional, and the default wallet is an optional holding the empty string, so the two cases are distinct and the URI is added for every selected wallet. The \"Executing command using ... wallet\" status line now shows the wallet's display name, so it reads `[default wallet]` instead of an empty name.\n\n**Tests:**\n\nA new `RPCWalletTests` class in `src/qt/test/rpcwallettests.cpp` loads three wallets and runs `getwalletinfo` through the console four ways: with no wallet selected (must fail with -19), selecting the default wallet by its empty name, selecting a wallet by name, and selecting a wallet whose name needs percent-encoding in the URI (the console encodes the name and the node decodes it). The default-wallet case fails without the fix.\n\n**Exactly how to reproduce it**\nI already had a default wallet.dat which is why I ran into the problem\n\n```\n/bin/bash\n# 1. Fresh regtest data directory, create two wallets, quit.\nD=$(mktemp -d)\nbitcoin-qt -regtest -datadir=$D\n#    In Window > Console:   createwallet tmp\n#                           createwallet other\n#    Quit bitcoin-qt.\n\n# 2. Turn \"tmp\" into the unnamed default wallet.\nmv $D/regtest/wallets/tmp/wallet.dat $D/regtest/wallets/wallet.dat && rmdir $D/regtest/wallets/tmp\n\n# 3. Start again with both wallets loaded.\nbitcoin-qt -regtest -datadir=$D -wallet= -wallet=other\n#    In Window > Console, select \"[default wallet]\" in the wallet dropdown, run:\n#                           getwalletinfo\n#    Before this PR: \"Multiple wallets are loaded ...\" (code -19)\n#    With this PR:   the default wallet's info, walletname \"\"\n#    Selecting \"other\" and repeating the command succeeds either way.\n```\n\n**Appendix**\n\nCommands that fail without this fix the same way:\n\nabandontransaction abortrescan addhdkey backupwallet bumpfee createwalletdescriptor derivehdkey encryptwallet exportwatchonlywallet getaddressesbylabel getaddressinfo getbalance getbalances gethdkeys getnewaddress getrawchangeaddress getreceivedbyaddress getreceivedbylabel gettransaction getwalletinfo importdescriptors importprunedfunds keypoolrefill listaddressgroupings listdescriptors listlabels listlockunspent listrawtransactions listreceivedbyaddress listreceivedbylabel listsinceblock listtransactions listunspent lockunspent psbtbumpfee rebroadcastwallettx rescanblockchain send sendall sendmany sendtoaddress setlabel setwalletflag signmessage signrawtransactionwithwallet simulaterawtransaction walletcreatefundedpsbt walletdisplayaddress walletlock walletpassphrase walletpassphrasechange walletprocesspsbt\n\n`unloadwallet` and `migratewallet` also lose the wallet selection, but they report a missing `wallet_name` argument instead of -19.\n",
-    "labels": [],
+    "labels": [
+      {
+        "id": 5353934559,
+        "node_id": "LA_kwDOEEET9c8AAAABPx6O3w",
+        "url": "https://api.github.com/repos/bitcoin-core/gui/labels/CI%20failed",
+        "name": "CI failed",
+        "color": "ededed",
+        "default": false
+      }
+    ],
     "created_at": "2026-12-10T22:38:17Z",
-    "updated_at": "2026-12-10T22:38:34Z",
+    "updated_at": "2026-12-11T02:38:54Z",
     "mergeable": true,
     "mergeable_state": "unstable",
     "merged": false,
@@ -478,6 +487,41 @@
       },
       "html_url": "https://github.com/bitcoin-core/gui/pull/973#issuecomment-7602833145",
       "issue_url": "https://api.github.com/repos/bitcoin-core/gui/issues/973"
+    },
+    {
+      "event": "labeled",
+      "id": 38970150897,
+      "node_id": "LE_lADOEEET9c8AAAABnS8U188AAAAJEs1P8Q",
+      "url": "https://api.github.com/repos/bitcoin-core/gui/issues/events/38970150897",
+      "actor": {
+        "login": "DrahtBot",
+        "id": 39886733,
+        "node_id": "MDQ6VXNlcjM5ODg2NzMz",
+        "avatar_url": "https://avatars.githubusercontent.com/u/39886733?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/DrahtBot",
+        "html_url": "https://github.com/DrahtBot",
+        "followers_url": "https://api.github.com/users/DrahtBot/followers",
+        "following_url": "https://api.github.com/users/DrahtBot/following%7B/other_user%7D",
+        "gists_url": "https://api.github.com/users/DrahtBot/gists%7B/gist_id%7D",
+        "starred_url": "https://api.github.com/users/DrahtBot/starred%7B/owner%7D%7B/repo%7D",
+        "subscriptions_url": "https://api.github.com/users/DrahtBot/subscriptions",
+        "organizations_url": "https://api.github.com/users/DrahtBot/orgs",
+        "repos_url": "https://api.github.com/users/DrahtBot/repos",
+        "events_url": "https://api.github.com/users/DrahtBot/events%7B/privacy%7D",
+        "received_events_url": "https://api.github.com/users/DrahtBot/received_events",
+        "type": "User",
+        "site_admin": false,
+        "name": null,
+        "patch_url": null
+      },
+      "commit_id": null,
+      "commit_url": null,
+      "created_at": "2026-12-11T02:38:54Z",
+      "label": {
+        "name": "CI failed",
+        "color": "ededed"
+      }
     }
   ],
   "comments": []
